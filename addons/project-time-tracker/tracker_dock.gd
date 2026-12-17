@@ -200,9 +200,6 @@ func _sort_sections() -> void:
 # Public methods
 # #######################################
 func set_tracked_section(section: String) -> void:
-	if section.is_empty():
-		print("skip")
-		return
 		
 	if _tracked_section == section:
 		return

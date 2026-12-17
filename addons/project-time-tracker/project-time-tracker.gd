@@ -8,7 +8,7 @@ var _event_manager: Node
 var _dock_instance: Control
 var _timer_afk: Timer
 
-var _main_screen_buttons: Array[Button] = []
+var _main_screen: TabContainer = null
 var _is_playing_scene: bool = false
 var _debug: bool = false
 
@@ -46,7 +46,7 @@ func _ready() -> void:
 	func():
 		_debug = ProjectSettings.get_setting(PTTSettingsManager.DEBUG_ENABLED)
 		_timer_afk.wait_time = ProjectSettings.get_setting(PTTSettingsManager.AFK_TIMER)
-		_main_screen_buttons.clear()
+		_main_screen = null
 	)
 	
 	# Signal from 2D, 3D, Script, Game, etc. workspace
@@ -67,9 +67,9 @@ func _ready() -> void:
 				_dock_instance.set_tracked_section(_get_main_screen_button_is_pressed() )
 				_timer_afk.start()
 				
-			# Floating script editor
-			elif window_name.begins_with("Script Editor"):
-				_dock_instance.set_tracked_section("Script")
+			# Floating main screen dock (Script, 2D, 3D, Game...)
+			elif window_name.ends_with(" - Godot Engine"):
+				_dock_instance.set_tracked_section(window_name.trim_suffix(" - Godot Engine"))
 				_timer_afk.start()
 			
 			# The floating game window is outside the Godot windows scope
@@ -262,70 +262,24 @@ func _log_journal_file_path() -> String:
 
 # Which button on the main screen (2D, 3D, script, etc.) is being pressed
 func _get_main_screen_button_is_pressed() -> String:
-	# Get main screen buttons the first time or if settings has changed (new addon added)
-	if _main_screen_buttons.is_empty():
-		_get_main_screen_buttons()
+	if _main_screen == null or not is_instance_valid(_main_screen):
+		_main_screen = _find_main_screen()
+		
+	if _main_screen == null:
+		return ""
+
+	var dock: Control = _main_screen.get_current_tab_control()
+	if dock:
+		return String(dock.name)
+	else:
+		return ""
+
+
+func _find_main_screen() -> TabContainer:
+	var base: Control = EditorInterface.get_base_control()
+	var found = base.find_children("*", "EditorMainScreen", true, false) #No owner for the editor node
 	
-	for button in _main_screen_buttons:
-		if button.button_pressed:
-			return button.name
-	
-	return ""
-
-
-# Originally, it was: _on_editor_base_ready() in Godot-Time-Tracker
-# I had to make some changes and corrections
-func _get_main_screen_buttons() -> void:
-	var editor_base = EditorInterface.get_base_control()
-	if (!editor_base.is_inside_tree() || editor_base.get_child_count() == 0):
-		return
-
-	# Find the main VBoxContainer node.
-	var editor_main_vbox
-	for child_node in editor_base.get_children():
-		if (child_node.get_class() == "VBoxContainer"):
-			editor_main_vbox = child_node
-			break
-	if (!editor_main_vbox || !is_instance_valid(editor_main_vbox)):
-		return
-	if (editor_main_vbox.get_child_count() == 0):
-		return
-
-	# Find the top menu bar.
-	var editor_menu_hb
-	for child_node in editor_main_vbox.get_children():
-		if (child_node.get_class() == "EditorTitleBar"):
-			editor_menu_hb = child_node
-			break
-	if (!editor_menu_hb || !is_instance_valid(editor_menu_hb)):
-		return
-	if (editor_menu_hb.get_child_count() == 0):
-		return
-
-	# Find the main screen bar with main screen buttons.
-	var editor_main_button_hb
-	for child_node in editor_menu_hb.get_children():
-		if (child_node.get_child_count() == 0):
-			continue
-		if (!(child_node is HBoxContainer)):
-			continue
-
-		var potential_button = child_node.get_child(0)
-		if (!(potential_button is Button)):
-			continue
-		# 2D or 3D is pretty much guaranteed to be there. We have to check it
-		# this way because there may be other HBoxContainers or another number
-		# of them. Namely on macOS.
-		if (potential_button.text != "2D" && potential_button.text != "3D"):
-			continue
-
-		editor_main_button_hb = child_node
-		break
-	if (!editor_main_button_hb || !is_instance_valid(editor_main_button_hb)):
-		return
-	var main_screen_buttons = editor_main_button_hb.get_children()
-
-	_main_screen_buttons.clear()
-	for button_node in main_screen_buttons:
-		if (button_node is Button):
-			_main_screen_buttons.append(button_node)
+	if found.is_empty():
+		return null
+		
+	return found[0] as TabContainer
