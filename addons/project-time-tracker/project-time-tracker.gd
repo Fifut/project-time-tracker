@@ -9,7 +9,9 @@ var _dock_instance: Control
 var _timer_afk: Timer
 
 var _main_screen: TabContainer = null
+
 var _is_playing_scene: bool = false
+var _load_failed: bool = false
 var _debug: bool = false
 
 
@@ -151,14 +153,13 @@ func _load_sections() -> void:
 		printerr("Project Time Tracker : Failed to open file '" + path + "' for reading (Error " + str(error) + ")")
 		return
 	
-	var json = JSON.new()
-	var parse_result:Dictionary = json.parse_string(file.get_as_text())
-	var parse_error = json.get_error_message()
-	file.close()
-	
-	if (parse_error != ""):
-		printerr("Project Time Tracker : Failed to parse tracked sections (Error " + parse_error + ")")
+	var json := JSON.new()
+	if json.parse(file.get_as_text()) != OK or typeof(json.data) != TYPE_DICTIONARY:
+		printerr("Project Time Tracker: Parse error " + json.get_error_message() + " at line " + str(json.get_error_line()) )
+		_load_failed = true
 		return
+		
+	var parse_result: Dictionary = json.data
 	
 	# Update v2 -> v3
 	parse_result.erase("Editor")
@@ -171,6 +172,9 @@ func _load_sections() -> void:
 
 func _store_sections() -> void:
 	if _debug : print("Project time tracker:"," _store_sections()")
+	
+	if _load_failed:
+		return
 		
 	var tracked_sections = _dock_instance.get_tracked_sections()
 	var stored_string = JSON.stringify(tracked_sections, "  ")
