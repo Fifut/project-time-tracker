@@ -49,8 +49,8 @@ func _window_focus(windows_title):
 		
 func _window_event(event, windows_title):
 	
-	# Mouse motion filter
-	if event is InputEventMouseMotion:
-		return
+	# Mouse motion and joypad filter
+	if event is InputEventMouseMotion or event is InputEventJoypadMotion:
+		return	
 		
 	on_focused_window.emit(windows_title)

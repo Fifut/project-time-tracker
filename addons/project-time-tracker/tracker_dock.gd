@@ -265,6 +265,7 @@ func _sort_sections() -> void:
 # Public methods
 # #######################################
 func set_tracked_section(section: String) -> void:
+		
 	if _tracked_section == section:
 		return
 	
