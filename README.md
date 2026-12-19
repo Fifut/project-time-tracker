@@ -30,6 +30,14 @@ A small editor widget which provides basic functions for tracking your time with
 > - Due to a typo, if you use the default save filename, you must rename the file from “project_time_traker.json” to “project_time_tracker.json.
 > - Some settings have been changed. Please check them.
 
+### v3.1.0
+
+- Godot 4.8
+- Fix potential loss of recorded times
+- Fix [#14](https://github.com/Fifut/godot-time-tracker/issues/15)
+- Fix [#15](https://github.com/Fifut/godot-time-tracker/issues/15)
+- Fix [#16](https://github.com/Fifut/godot-time-tracker/issues/16)
+
 
 ### v3.0.1
 
